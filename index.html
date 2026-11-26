@@ -1,0 +1,207 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Mi Chica de Acero</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Metal+Mania&family=Caveat:wght@500;700&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: tierno pero rockero, una carta de amor con chaqueta de cuero
+   IDEA: un muro de casilleros de acero remachado; cada puerta guarda una polaroid
+   PICTURE: la rejilla de 24 puertas metálicas es la pieza principal
+   COLOUR and TYPE: negro profundo, acero cepillado, rojo cereza como su pelo; Metal Mania + Caveat + Outfit
+   LAYOUT: título y contador arriba, rejilla de puertas, polaroid en ventana al abrir */
+:root{color-scheme:dark;--bg:#0d0b0c;--ink:#f3ece9;--mute:#b5a9a6;--red:#c8102e;--red2:#ff3d5a;--steel1:#d9dde1;--steel2:#8d949b;--steel3:#5c636a}
+*{box-sizing:border-box;min-width:0}
+html,body{margin:0}
+body{background:radial-gradient(1200px 600px at 50% -10%,#3a0b14 0%,transparent 60%),var(--bg);color:var(--ink);font:16px/1.55 Outfit,system-ui,sans-serif;overflow-x:clip;min-height:100vh}
+.band{padding:clamp(28px,4vw,56px) max(5vw,16px);max-width:1100px;margin:0 auto}
+header{text-align:center;padding-bottom:8px}
+h1{font-family:"Metal Mania",serif;font-weight:400;font-size:clamp(38px,8vw,64px);line-height:1.05;margin:0;color:var(--ink);text-wrap:balance;text-shadow:0 2px 0 #000,0 0 24px rgba(200,16,46,.55)}
+.sub{font-family:Caveat,cursive;font-size:clamp(22px,4vw,28px);color:var(--red2);margin:6px 0 0}
+.count{display:flex;justify-content:center;gap:clamp(10px,3vw,28px);flex-wrap:wrap;margin:22px auto 0}
+.count div{background:linear-gradient(160deg,#1d1a1b,#121011);border:1px solid #2b2627;border-radius:14px;padding:10px 18px;min-width:120px}
+.count b{display:block;font-size:clamp(26px,5vw,34px);font-weight:800;line-height:1.1;color:var(--ink);font-variant-numeric:tabular-nums}
+.count span{font-size:13px;color:var(--mute)}
+.note{color:var(--mute);font-size:14px;margin:14px 0 0}
+.grid{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(8px,1.6vw,16px);margin-top:28px;perspective:1200px}
+@media(max-width:820px){.grid{grid-template-columns:repeat(4,minmax(0,1fr))}}
+@media(max-width:480px){.grid{grid-template-columns:repeat(3,minmax(0,1fr))}}
+.cell{position:relative;aspect-ratio:3/4;border-radius:10px;background:#050404;box-shadow:inset 0 0 0 2px #1f1b1c}
+.cell .peek{position:absolute;inset:6px;border-radius:6px;background-size:cover;background-position:center;opacity:.9}
+.door{all:unset;position:absolute;inset:0;cursor:pointer;border-radius:10px;transform-origin:left center;transition:transform .7s cubic-bezier(.3,.7,.2,1);
+ background:repeating-linear-gradient(90deg,rgba(255,255,255,.06) 0 1px,transparent 1px 3px),linear-gradient(135deg,var(--steel1) 0%,var(--steel2) 45%,var(--steel3) 70%,var(--steel2) 100%);
+ box-shadow:inset 0 1px 0 rgba(255,255,255,.7),inset 0 -2px 0 rgba(0,0,0,.35),0 6px 14px rgba(0,0,0,.55);display:grid;place-items:center}
+.door::before{content:"";position:absolute;inset:7px;border-radius:5px;background:radial-gradient(circle at 0 0,#4a4f54 3px,#c9ced3 3.6px,transparent 4.5px) 0 0/100% 100% no-repeat,radial-gradient(circle at 100% 0,#4a4f54 3px,#c9ced3 3.6px,transparent 4.5px),radial-gradient(circle at 0 100%,#4a4f54 3px,#c9ced3 3.6px,transparent 4.5px),radial-gradient(circle at 100% 100%,#4a4f54 3px,#c9ced3 3.6px,transparent 4.5px)}
+.door:focus-visible{outline:3px solid var(--red2);outline-offset:3px}
+.num{font-family:"Metal Mania",serif;font-size:clamp(28px,6vw,46px);color:#2a2e32;text-shadow:0 1px 0 rgba(255,255,255,.6);line-height:1}
+.door .lock{position:absolute;bottom:10px;font-size:12px;color:#33383d;font-weight:600}
+.door.today{box-shadow:inset 0 1px 0 rgba(255,255,255,.7),0 0 0 3px var(--red),0 0 22px rgba(200,16,46,.7)}
+.door.today .num{color:var(--red)}
+.door.locked{filter:saturate(.6) brightness(.8)}
+.door.special .num{color:#7a0a1c}
+.cell.open .door{transform:rotateY(-105deg);pointer-events:none}
+.cell.open{cursor:pointer}
+.heart{width:16px;height:16px;fill:var(--red)}
+/* modal */
+.modal{position:fixed;inset:0;background:rgba(6,4,5,.82);backdrop-filter:blur(4px);display:none;place-items:center;padding:16px;z-index:10}
+.modal.show{display:grid}
+.pol{background:#fbf8f3;color:#2a2223;padding:14px 14px 18px;border-radius:4px;width:min(440px,100%);max-height:calc(100vh - 32px);overflow:auto;box-shadow:0 30px 60px rgba(0,0,0,.6);transform:rotate(-1.5deg);animation:pop .5s cubic-bezier(.2,.9,.3,1.2)}
+@keyframes pop{from{transform:scale(.7) rotate(-6deg);opacity:0}}
+.pol .ph{width:100%;aspect-ratio:1;background:#1a1617 center/cover no-repeat;border-radius:2px;display:grid;place-items:center;color:#f3ece9;text-align:center;font-family:Caveat,cursive;font-size:26px;padding:20px}
+.pol .day{font-family:"Metal Mania",serif;font-size:20px;color:var(--red);margin:12px 0 0}
+.pol p{font-family:Caveat,cursive;font-size:clamp(24px,5.5vw,29px);line-height:1.2;margin:4px 0 0}
+.pol .row{display:flex;justify-content:space-between;align-items:center;margin-top:12px;gap:8px}
+.pol button,.msg button{font:600 15px Outfit,sans-serif;min-height:44px;padding:0 18px;border-radius:999px;border:0;background:var(--red);color:#fff;cursor:pointer}
+.pol button.ghost{background:transparent;color:#6b5f60;border:1px solid #d8cfcb}
+.pol button:focus-visible,.msg button:focus-visible{outline:3px solid #222;outline-offset:2px}
+.msg{background:#1b1718;border:1px solid #3a2f31;border-radius:16px;padding:24px;max-width:380px;text-align:center}
+.msg h2{font-family:"Metal Mania",serif;font-weight:400;font-size:30px;margin:0;color:var(--red2)}
+.msg p{color:var(--mute);margin:8px 0 16px}
+footer{text-align:center;color:var(--mute);font-size:14px;padding:8px 16px 40px}
+footer .sig{font-family:Caveat,cursive;font-size:26px;color:var(--ink)}
+.preview{display:none;background:var(--red);color:#fff;text-align:center;font-size:14px;padding:6px}
+@media(prefers-reduced-motion:reduce){.door{transition:none}.pol{animation:none}}
+</style>
+</head>
+<body>
+<div class="preview" id="pv">Vista previa: todas las puertas están abiertas para revisar. Ella verá una por día.</div>
+<main class="band">
+  <header>
+    <h1>Mi Chica de Acero</h1>
+    <p class="sub">24 puertas, 24 recuerdos, un solo amor</p>
+    <div class="count">
+      <div><b id="cDays">0</b><span>días juntos</span></div>
+      <div><b id="cMonths">0</b><span>meses (desde el 23 de abril de 2025)</span></div>
+      <div><b id="cXmas">0</b><span>días para Nochebuena</span></div>
+    </div>
+    <p class="note" id="hint">Cada día de diciembre se desbloquea una puerta. Toca la de hoy.</p>
+  </header>
+  <section class="grid" id="grid" aria-label="Calendario de adviento"></section>
+</main>
+<footer>
+  <div class="sig">Te amo, mi chica de acero. Andrés</div>
+</footer>
+
+<div class="modal" id="modal" role="dialog" aria-modal="true" aria-labelledby="mDay">
+  <div class="pol" id="pol">
+    <div class="ph" id="mPh"></div>
+    <div class="day" id="mDay"></div>
+    <p id="mTxt"></p>
+    <div class="row"><button class="ghost" id="prev" type="button">Anterior</button><button id="close" type="button">Cerrar</button><button class="ghost" id="next" type="button">Siguiente</button></div>
+  </div>
+</div>
+<div class="modal" id="lockModal" role="dialog" aria-modal="true">
+  <div class="msg"><h2>Todavía no, amor</h2><p id="lockTxt"></p><button id="lockClose" type="button">Ok, me aguanto</button></div>
+</div>
+
+<script>
+{
+const DAYS=[
+ {d:1,img:"img/b935235e.jpg",t:"Empieza la cuenta regresiva. Si nos hubiéramos conocido de chiquitos, seguro habríamos sido los mejores cómplices de travesuras."},
+ {d:2,img:"img/4e65f4da.jpg",t:"Contigo hasta terminar llenos de pintura es un plan perfecto. Tú le pones color a todo, literal."},
+ {d:3,img:"img/5284959a.jpg",t:"Gafas de protección: listas. Protección para mi corazón: ninguna, hace rato es tuyo."},
+ {d:4,img:"img/a79a2de7.jpg",t:"Me encanta cómo me miras, aunque el mundo esté al revés."},
+ {d:5,img:"img/9295d21f.jpg",t:"Subo o bajo al piso que sea, mientras el viaje sea contigo."},
+ {d:6,img:"img/af21348a.jpg",t:"Así de cerquita es como más me gusta tenerte. Aunque salgamos de cabeza y despeinados."},
+ {d:7,img:"img/2a9d3908.jpg",t:"Ningún concierto suena tan duro como mi corazón cuando te tengo al lado."},
+ {d:8,img:"img/e690d3b1.jpg",t:"Antes del show, durante el show y después: mi parte favorita siempre eres tú."},
+ {d:9,img:"img/4784a91e.jpg",t:"Nuestra versión mini: igual de cómplices, igual de sonrientes. Parece que estábamos destinados a ser equipo."},
+ {d:10,img:"img/83eff50c.jpg",t:"¡Feliz cumpleaños, mi amor! Te amo demasiado. Eres lo mejor de mi vida, mi chica de acero, y hoy el mundo celebra que existes. Gracias por llenar mis días de color. Que este año te devuelva todo lo bonito que das.",special:1},
+ {d:11,img:"img/b7da347c.jpg",t:"Cualquier parque de Bogotá se vuelve el mejor lugar del mundo si tú estás ahí."},
+ {d:12,img:"img/18a33d4f.jpg",t:"Tú con piquito, yo con la lengua afuera: así de serios somos, y así de felices. Todavía me pones nervioso como el primer día."},
+ {d:13,img:"img/1f93a189.jpg",t:"Hasta disfrazados de payasos, lo único serio aquí es lo mucho que te amo."},
+ {d:14,img:"img/00fb0d9f.jpg",t:"Ni la muerte me separa de ti… y eso que esa noche iba disfrazado de ella."},
+ {d:15,img:"img/a4e6f9e3.jpg",t:"Celebrar contigo convierte cualquier fecha en una fiesta. Rock and roll siempre."},
+ {d:16,img:"img/7cd25e50.jpg",t:"Chaqueta de cuero, piquito y tú: la combinación perfecta."},
+ {d:17,img:"img/f32595cc.jpg",t:"Eres mi sol, incluso cuando Bogotá amanece gris."},
+ {d:18,img:"img/c36dae12.jpg",t:"Fuerte, valiente, hermosa y terca como nadie: por algo eres mi chica de acero."},
+ {d:19,img:"img/756d8590.jpg",t:"Mi lugar seguro tiene nombre: tus brazos."},
+ {d:20,img:"img/3cd1caf8.jpg",t:"Brillas incluso bajo luz negra. Contigo todo es más intenso."},
+ {d:21,img:"img/6b3d5d86.jpg",t:"Gracias por cuidarme incluso cuando me rindo del cansancio, y por elegirme todos los días, en los buenos y en los difíciles."},
+ {d:22,img:"img/b31cba3f.jpg",t:"No sé si salvamos a Gaitán, pero tú sí salvaste mis días desde que llegaste."},
+ {d:23,img:"img/d82fd036.jpg",t:"¡Feliz mes, mi amor! Hoy cumplimos 20 meses juntos. Desde el 23 de abril de 2025 eres mi persona favorita, mi casa y mi concierto preferido. Gracias por cada día a tu lado. Te elegiría mil veces más.",special:1},
+ {d:24,img:"img/650ef4f0.jpg",t:"Feliz Nochebuena, mi amor. El mejor regalo de este año (y del pasado) ya lo tengo: eres tú. Te amo con todo mi corazón de metal.",special:1}
+];
+const START=new Date(2025,3,23);
+const preview=location.hash==="#vista-previa";
+const $=id=>document.getElementById(id);
+if(preview)$("pv").style.display="block";
+
+function bogotaNow(){
+  const p=new Intl.DateTimeFormat("en-CA",{timeZone:"America/Bogota",year:"numeric",month:"2-digit",day:"2-digit"}).formatToParts(new Date());
+  const g=t=>+p.find(x=>x.type===t).value;
+  return new Date(g("year"),g("month")-1,g("day"));
+}
+const today=bogotaNow();
+const YEAR=2026;
+function unlocked(d){return preview||today>=new Date(YEAR,11,d)}
+const isToday=d=>today.getFullYear()===YEAR&&today.getMonth()===11&&today.getDate()===d;
+
+// contadores
+const days=Math.floor((today-START)/864e5);
+let months=(today.getFullYear()-2025)*12+(today.getMonth()-3);if(today.getDate()<23)months--;
+const toXmas=Math.max(0,Math.round((new Date(YEAR,11,24)-today)/864e5));
+$("cDays").textContent=days.toLocaleString("es-CO");
+$("cMonths").textContent=months;
+$("cXmas").textContent=toXmas;
+
+let opened=[];
+try{opened=JSON.parse(localStorage.getItem("adviento-acero")||"[]")}catch(e){}
+const save=()=>{try{localStorage.setItem("adviento-acero",JSON.stringify(opened))}catch(e){}};
+
+// orden mezclado como un calendario de verdad
+const order=[7,18,3,22,11,1,15,24,9,20,5,13,2,17,23,10,6,14,19,4,21,12,16,8];
+const grid=$("grid");
+grid.innerHTML=order.map(n=>{
+  const o=DAYS[n-1],u=unlocked(n),isOpen=preview||opened.includes(n);
+  const cls=["door",u?"":"locked",isToday(n)?"today":"",o.special?"special":""].join(" ");
+  const bg=o.img?`style="background-image:url('${o.img}')"`:"";
+  return `<div class="cell${isOpen&&u?" open":""}" data-d="${n}"><div class="peek" ${bg}></div>
+  <button class="${cls}" data-d="${n}" aria-label="Día ${n}${u?"":", bloqueado"}"><span class="num">${n}</span>${u?"":`<span class="lock">dic ${n}</span>`}</button></div>`;
+}).join("");
+
+let cur=1;
+function show(n){
+  cur=n;const o=DAYS[n-1];
+  const ph=$("mPh");
+  if(o.img){ph.style.backgroundImage=`url('${o.img}')`;ph.textContent="";}
+  else{ph.style.backgroundImage="";ph.textContent="Aquí va una foto nuestra";}
+  $("mDay").textContent=n===10?"10 de diciembre · ¡Feliz cumpleaños!":n===23?"23 de diciembre · Feliz mes, 20 meses":n===24?"24 de diciembre · Nochebuena":`${n} de diciembre`;
+  $("mTxt").textContent=o.t;
+  $("prev").style.visibility=n>1&&unlocked(n-1)?"visible":"hidden";
+  $("next").style.visibility=n<24&&unlocked(n+1)?"visible":"hidden";
+  $("modal").classList.add("show");$("close").focus();
+}
+function lockMsg(n){
+  const left=Math.round((new Date(YEAR,11,n)-today)/864e5);
+  $("lockTxt").textContent=`La puerta ${n} se abre el ${n} de diciembre. Faltan ${left} ${left===1?"día":"días"}. La paciencia también es amor.`;
+  $("lockModal").classList.add("show");$("lockClose").focus();
+}
+grid.addEventListener("click",e=>{
+  const c=e.target.closest("[data-d]");if(!c)return;
+  const n=+c.dataset.d;
+  if(!unlocked(n))return lockMsg(n);
+  const cell=grid.querySelector(`.cell[data-d="${n}"]`);
+  if(!cell.classList.contains("open")){cell.classList.add("open");if(!opened.includes(n)){opened.push(n);save();}setTimeout(()=>show(n),550);}
+  else show(n);
+});
+const hide=()=>{$("modal").classList.remove("show")};
+$("close").onclick=hide;
+$("prev").onclick=()=>show(cur-1);
+$("next").onclick=()=>show(cur+1);
+$("lockClose").onclick=()=>$("lockModal").classList.remove("show");
+$("modal").addEventListener("click",e=>{if(e.target.id==="modal")hide()});
+$("lockModal").addEventListener("click",e=>{if(e.target.id==="lockModal")e.target.classList.remove("show")});
+document.addEventListener("keydown",e=>{
+  if(!$("modal").classList.contains("show"))return;
+  if(e.key==="Escape")hide();
+  if(e.key==="ArrowRight"&&cur<24&&unlocked(cur+1))show(cur+1);
+  if(e.key==="ArrowLeft"&&cur>1&&unlocked(cur-1))show(cur-1);
+});
+if(today<new Date(YEAR,11,1)&&!preview)$("hint").textContent="La primera puerta se abre el 1 de diciembre. Mientras tanto, solo mira el acero brillar.";
+}
+</script>
+</body>
+</html>
